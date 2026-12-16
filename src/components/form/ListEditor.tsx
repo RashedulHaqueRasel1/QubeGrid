@@ -3,6 +3,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { useTheme } from "@/context/ThemeContext";
 import { getIn, setIn, uid } from "@/lib/path";
 import type { NavItem, SocialLink, SocialPlatform } from "@/types/theme.types";
+import { LINK_SUGGESTIONS_ID } from "@/components/form/LinkSuggestions";
 import { Button, IconButton, SelectInput, TextInput } from "@/components/ui/controls";
 import { SOCIAL_LABELS, SOCIAL_PLATFORMS, SocialIcon } from "@/components/ui/SocialIcon";
 import { SortableList } from "@/components/form/SortableList";
@@ -24,13 +25,13 @@ export function ListEditor({ path, kind, max, addLabel }: Props) {
     write(items.map((i) => (i.id === id ? { ...i, ...change } : i)), `${path}.${id}.${Object.keys(change).join()}`);
 
   const add = () =>
-    write([...items, kind === "nav" ? { id: uid(), label: "New link", url: "#" } : { id: uid(), platform: nextPlatform(items as SocialLink[]), url: "https://" }]);
+    write([...items, kind === "nav" ? { id: uid(), label: "New link", url: "/shop" } : { id: uid(), platform: nextPlatform(items as SocialLink[]), url: "https://" }]);
 
   return (
     <div className="space-y-2.5">
       {items.length === 0 && (
         <p className="rounded-lg border border-dashed border-line-strong px-3 py-5 text-center text-xs text-muted">
-          {kind === "nav" ? "No menu items yet. The header navigation will be empty." : "No social links yet. Icons appear in the footer once you add one."}
+          {kind === "nav" ? "No links yet." : "No social links yet. Icons appear in the footer once you add one."}
         </p>
       )}
       <SortableList
@@ -42,7 +43,7 @@ export function ListEditor({ path, kind, max, addLabel }: Props) {
             <div className="flex items-start gap-1.5">
               <div className="grid min-w-0 flex-1 grid-cols-2 gap-1.5">
                 <TextInput aria-label="Menu label" placeholder="Label" value={item.label} onChange={(e) => patch(item.id, { label: e.target.value })} />
-                <TextInput aria-label="Menu link" placeholder="/path" value={item.url} onChange={(e) => patch(item.id, { url: e.target.value })} />
+                <TextInput aria-label="Menu link" placeholder="/shop" list={LINK_SUGGESTIONS_ID} value={item.url} onChange={(e) => patch(item.id, { url: e.target.value })} />
               </div>
               <IconButton label={`Remove ${item.label || "menu item"}`} onClick={() => write(items.filter((i) => i.id !== item.id))}>
                 <Trash2 className="size-4" aria-hidden />

@@ -1,5 +1,5 @@
 "use client";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { DndContext, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { SortableContext, arrayMove, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { restrictToVerticalAxis } from "@dnd-kit/modifiers";
@@ -16,6 +16,8 @@ interface SortableListProps<T extends { id: string }> {
 
 /** Generic vertical drag-and-drop list (pointer + keyboard). Used for menu items, social links and page sections. */
 export function SortableList<T extends { id: string }>({ items, onReorder, renderItem, handleLabel }: SortableListProps<T>) {
+  // A fixed id keeps the server and browser markup identical (dnd-kit counts its own ids otherwise).
+  const id = useId();
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
 
   const onDragEnd = ({ active, over }: DragEndEvent) => {
@@ -26,7 +28,7 @@ export function SortableList<T extends { id: string }>({ items, onReorder, rende
   };
 
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
+    <DndContext id={id} sensors={sensors} collisionDetection={closestCenter} modifiers={[restrictToVerticalAxis]} onDragEnd={onDragEnd}>
       <SortableContext items={items.map((i) => i.id)} strategy={verticalListSortingStrategy}>
         <ul className="space-y-2">
           {items.map((item, index) => (

@@ -1,43 +1,61 @@
+"use client";
 import { SOCIAL_LABELS, SocialIcon } from "@/components/ui/SocialIcon";
-import type { FooterSettings, GeneralSettings, HeaderSettings } from "@/types/theme.types";
+import { useTheme } from "@/context/ThemeContext";
+import type { NavItem } from "@/types/theme.types";
+import { StoreLink } from "./parts";
 
-export function StoreFooter({ general, header, footer }: { general: GeneralSettings; header: HeaderSettings; footer: FooterSettings }) {
-  const links = header.navItems.filter((n) => n.label.trim());
-  const socials = footer.socials.filter((s) => s.url.trim());
+const STYLES = {
+  dark: "bg-[#12191a] text-white",
+  light: "border-t border-(--line) bg-(--surface) text-(--ink)",
+  brand: "bg-(--primary) text-(--on-primary)",
+};
+
+function Column({ title, links }: { title: string; links: NavItem[] }) {
+  const visible = links.filter((l) => l.label.trim());
+  if (visible.length === 0) return null;
   return (
-    <footer className="bg-slate-950 px-5 pt-12 pb-8 text-slate-300 @4xl:px-12 @4xl:pt-16">
-      <div className="grid gap-10 @4xl:grid-cols-[1.6fr_1fr]">
-        <div>
-          <p className="text-xl font-bold tracking-tight text-white">{general.storeName || "Your store"}</p>
-          {footer.description && <p className="mt-3 max-w-md text-[14px] leading-relaxed text-slate-400">{footer.description}</p>}
-          {socials.length > 0 && (
-            <div className="mt-6 flex gap-2">
-              {socials.map((s) => (
-                <a
-                  key={s.id}
-                  href={s.url}
-                  onClick={(e) => e.preventDefault()}
-                  aria-label={SOCIAL_LABELS[s.platform]}
-                  className="flex size-10 items-center justify-center rounded-full bg-white/[0.08] text-white transition-colors hover:bg-[var(--primary)] hover:text-[var(--on-primary)]"
-                >
-                  <SocialIcon platform={s.platform} className="size-[18px]" />
-                </a>
-              ))}
-            </div>
-          )}
+    <nav aria-label={title || "Footer links"}>
+      <p className="font-semibold">{title}</p>
+      <ul className="mt-3">
+        {visible.map((l) => (
+          <li key={l.id}>
+            <StoreLink to={l.url} className="inline-block py-1.5 opacity-80 transition-opacity hover:underline hover:opacity-100">
+              {l.label}
+            </StoreLink>
+          </li>
+        ))}
+      </ul>
+    </nav>
+  );
+}
+
+export function StoreFooter() {
+  const { general, header, footer } = useTheme().settings;
+  const socials = footer.socials.filter((s) => s.url.trim() && s.url.trim() !== "https://");
+  return (
+    <footer className={STYLES[footer.style]}>
+      <div className="sf-wrap pt-14 pb-8">
+        <div className="grid gap-10 @2xl:grid-cols-[1.8fr_1fr_1fr]">
+          <div>
+            <p className="text-xl font-bold tracking-tight" style={{ fontFamily: "var(--font-heading)" }}>
+              {general.storeName || "Your store"}
+            </p>
+            {footer.description && <p className="mt-3 max-w-sm opacity-80">{footer.description}</p>}
+            {socials.length > 0 && (
+              <div className="mt-6 flex flex-wrap gap-2">
+                {socials.map((s) => (
+                  <StoreLink key={s.id} to={s.url} aria-label={`${SOCIAL_LABELS[s.platform]}, opens in a new tab`} className="flex size-11 items-center justify-center rounded-(--radius-button) border border-current/25 transition-colors hover:border-current hover:bg-current/10">
+                    <SocialIcon platform={s.platform} className="size-[18px]" />
+                  </StoreLink>
+                ))}
+              </div>
+            )}
+          </div>
+          <Column title="Shop" links={header.navItems} />
+          <Column title={footer.linksHeading} links={footer.links} />
         </div>
-        {links.length > 0 && (
-          <nav aria-label="Footer">
-            <p className="text-[13px] font-semibold text-white">Explore</p>
-            <ul className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2.5 text-[14px] text-slate-400 @4xl:grid-cols-1">
-              {links.map((l) => (
-                <li key={l.id}>{l.label}</li>
-              ))}
-            </ul>
-          </nav>
-        )}
+        {footer.copyright && <p className="mt-12 border-t border-current/15 pt-6 text-sm opacity-80">{footer.copyright}</p>}
       </div>
-      <p className="mt-12 border-t border-white/10 pt-6 text-[13px] text-slate-400">{footer.copyright}</p>
     </footer>
   );
 }

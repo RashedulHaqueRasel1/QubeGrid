@@ -1,5 +1,5 @@
 "use client";
-import { AlertCircle, Check, Loader2, Monitor, Redo2, RotateCcw, Smartphone, Undo2 } from "lucide-react";
+import { AlertCircle, Check, ExternalLink, Loader2, Monitor, Redo2, RotateCcw, Smartphone, Undo2 } from "lucide-react";
 import { useTheme, type SaveStatus } from "@/context/ThemeContext";
 import type { PreviewMode } from "@/types/theme.types";
 import { Button, IconButton, Segmented } from "@/components/ui/controls";
@@ -12,9 +12,10 @@ function SaveIndicator({ status }: { status: SaveStatus }) {
     error: { icon: <AlertCircle className="size-3.5" aria-hidden />, text: "Couldn’t save (storage full)", tone: "text-danger" },
   }[status];
   return (
-    <span className={`hidden items-center gap-1.5 text-xs font-medium md:inline-flex ${map.tone}`} role="status" aria-live="polite">
+    // A failed save must be seen on every screen size; the calmer states only where there is room.
+    <span className={`items-center gap-1.5 text-xs font-medium ${status === "error" ? "inline-flex" : "hidden xl:inline-flex"} ${map.tone}`} role="status" aria-live="polite">
       {map.icon}
-      {map.text}
+      <span className={status === "error" ? "max-lg:sr-only" : ""}>{map.text}</span>
     </span>
   );
 }
@@ -53,7 +54,7 @@ export function TopBar({ mode, onModeChange, onRequestReset }: Props) {
 
       <div className="ml-auto flex items-center gap-1">
         <SaveIndicator status={saveStatus} />
-        <span className="mx-1.5 hidden h-5 w-px bg-line md:block" aria-hidden />
+        <span className="mx-1.5 hidden h-5 w-px bg-line xl:block" aria-hidden />
         <IconButton label="Undo (Ctrl+Z)" onClick={undo} disabled={!canUndo}>
           <Undo2 className="size-4" />
         </IconButton>
@@ -62,9 +63,13 @@ export function TopBar({ mode, onModeChange, onRequestReset }: Props) {
         </IconButton>
         <Button className="ml-1" onClick={onRequestReset} disabled={!isDirty}>
           <RotateCcw className="size-3.5" aria-hidden />
-          <span className="hidden sm:inline">Discard changes</span>
-          <span className="sm:hidden">Reset</span>
+          <span className="hidden lg:inline">Discard changes</span>
+          <span className="sr-only lg:hidden">Discard changes</span>
         </Button>
+        <a href="/store" target="_blank" rel="noopener" className="ml-1 inline-flex h-8 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-[13px] font-medium whitespace-nowrap text-white shadow-[0_1px_2px_rgb(16_24_40/0.2)] transition-colors duration-150 hover:bg-accent-hover">
+          <ExternalLink className="size-3.5" aria-hidden />
+          <span className="max-sm:sr-only">View store</span>
+        </a>
       </div>
     </header>
   );

@@ -1,12 +1,13 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
-import type { SectionKey, ThemeSettings } from "@/types/theme.types";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
+import type { ThemeSettings } from "@/types/theme.types";
 import { DEFAULT_SETTINGS } from "@/lib/defaults";
 import { setIn } from "@/lib/path";
+import { sanitize } from "@/lib/sanitize";
 
-const STORAGE_KEY = "qubegrid-theme-settings-v2";
+const STORAGE_KEY = "qubegrid-theme-settings-v3";
 const HISTORY_LIMIT = 100;
-/** Edits to the same field within this window collapse into one undo step (typing, dragging a color). */
+/** Continuous edits to the same field within this window collapse into one undo step (typing, dragging a color). */
 const COALESCE_MS = 900;
 
 type Updater = (prev: ThemeSettings) => ThemeSettings;
@@ -69,21 +70,13 @@ function reducer(state: HistoryState, action: Action): HistoryState {
   }
 }
 
-/** Merges whatever is in storage over the defaults so an older or corrupted payload can never crash the app. */
-function sanitize(raw: unknown): ThemeSettings | null {
-  if (!raw || typeof raw !== "object") return null;
-  const r = raw as Partial<ThemeSettings>;
-  const d = DEFAULT_SETTINGS;
-  const order = Array.isArray(r.sectionOrder) ? r.sectionOrder : [];
-  const sectionOrder = (["hero", "featured"] as SectionKey[]).every((k) => order.includes(k)) ? order : d.sectionOrder;
-  return {
-    general: { ...d.general, ...r.general },
-    header: { ...d.header, ...r.header, navItems: Array.isArray(r.header?.navItems) ? r.header.navItems : d.header.navItems },
-    hero: { ...d.hero, ...r.hero },
-    featured: { ...d.featured, ...r.featured, selectedIds: Array.isArray(r.featured?.selectedIds) ? r.featured.selectedIds : d.featured.selectedIds },
-    footer: { ...d.footer, ...r.footer, socials: Array.isArray(r.footer?.socials) ? r.footer.socials : d.footer.socials },
-    sectionOrder,
-  };
+function readStored(): ThemeSettings | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    return raw ? sanitize(JSON.parse(raw)) : null;
+  } catch {
+    return null; // corrupt or blocked storage: fall back to defaults
+  }
 }
 
 export type SaveStatus = "idle" | "saving" | "saved" | "error";
@@ -95,8 +88,11 @@ interface ThemeContextValue {
   isDirty: boolean;
   canUndo: boolean;
   canRedo: boolean;
-  /** Replace the value at a dot path, e.g. setValue("hero.heading", "Hi"). */
-  setValue: (path: string, value: unknown) => void;
+  /**
+   * Replace the value at a dot path, e.g. setValue("hero.heading", "Hi").
+   * Pass `merge` for continuous input (typing, sliders) so a burst of edits becomes one undo step.
+   */
+  setValue: (path: string, value: unknown, merge?: boolean) => void;
   /** Free-form update for changes that touch several fields at once. */
   update: (updater: Updater, key?: string) => void;
   undo: () => void;
@@ -106,49 +102,61 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
+/**
+ * `readOnly` is for the standalone store: it never writes settings, and follows
+ * the editor live when both are open in different tabs.
+ */
+export function ThemeProvider({ children, readOnly = false }: { children: ReactNode; readOnly?: boolean }) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
+  const lastSaved = useRef<ThemeSettings | null>(null);
 
   useEffect(() => {
-    let stored: ThemeSettings | null = null;
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) stored = sanitize(JSON.parse(raw));
-    } catch {
-      /* corrupt storage: fall back to defaults */
-    }
+    const stored = readStored();
+    lastSaved.current = stored ?? DEFAULT_SETTINGS;
     dispatch({ type: "hydrate", settings: stored });
   }, []);
 
   useEffect(() => {
-    if (!state.hydrated) return;
+    if (!readOnly) return;
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) dispatch({ type: "hydrate", settings: readStored() ?? DEFAULT_SETTINGS });
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [readOnly]);
+
+  useEffect(() => {
+    if (readOnly || !state.hydrated || state.present === lastSaved.current) return;
     setSaveStatus("saving");
     const t = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state.present));
+        lastSaved.current = state.present;
         setSaveStatus("saved");
       } catch {
         setSaveStatus("error");
       }
     }, 350);
     return () => clearTimeout(t);
-  }, [state.present, state.hydrated]);
+  }, [readOnly, state.present, state.hydrated]);
 
   const update = useCallback((updater: Updater, key?: string) => {
     dispatch({ type: "update", updater, key: key ?? null, at: Date.now() });
   }, []);
-  const setValue = useCallback((path: string, value: unknown) => update((s) => setIn(s, path, value), path), [update]);
+  const setValue = useCallback((path: string, value: unknown, merge = false) => update((s) => setIn(s, path, value), merge ? path : undefined), [update]);
   const undo = useCallback(() => dispatch({ type: "undo" }), []);
   const redo = useCallback(() => dispatch({ type: "redo" }), []);
   const reset = useCallback(() => dispatch({ type: "reset" }), []);
+
+  const isDirty = useMemo(() => state.present !== DEFAULT_SETTINGS && JSON.stringify(state.present) !== JSON.stringify(DEFAULT_SETTINGS), [state.present]);
 
   const value = useMemo<ThemeContextValue>(
     () => ({
       settings: state.present,
       hydrated: state.hydrated,
       saveStatus,
-      isDirty: state.present !== DEFAULT_SETTINGS && JSON.stringify(state.present) !== JSON.stringify(DEFAULT_SETTINGS),
+      isDirty,
       canUndo: state.past.length > 0,
       canRedo: state.future.length > 0,
       setValue,
@@ -157,7 +165,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       redo,
       reset,
     }),
-    [state.present, state.hydrated, state.past.length, state.future.length, saveStatus, setValue, update, undo, redo, reset],
+    [state.present, state.hydrated, state.past.length, state.future.length, saveStatus, isDirty, setValue, update, undo, redo, reset],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
