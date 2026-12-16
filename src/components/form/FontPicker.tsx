@@ -1,9 +1,9 @@
 "use client";
 import type { FontChoice } from "@/types/theme.types";
 
-export function FontPicker({ value, options, onChange }: { value: FontChoice; options: FontChoice[]; onChange: (v: FontChoice) => void }) {
+export function FontPicker({ label, value, options, onChange }: { label: string; value: FontChoice; options: FontChoice[]; onChange: (v: FontChoice) => void }) {
   return (
-    <div role="radiogroup" aria-label="Store font" className="grid grid-cols-2 gap-2">
+    <div role="radiogroup" aria-label={label} className="grid grid-cols-2 gap-2">
       {options.map((font) => {
         const on = font === value;
         return (

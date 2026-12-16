@@ -147,3 +147,263 @@ dialog::backdrop {
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
+
+/* ------------------------------------------------------------------ storefront
+   Everything below belongs to the store, not the editor. Colors, fonts and corners come
+   from the CSS variables that Storefront.tsx sets from the theme settings. */
+@layer components {
+  .storefront {
+    --muted: color-mix(in srgb, var(--ink) 68%, var(--bg));
+    --line: color-mix(in srgb, var(--ink) 14%, var(--bg));
+    --line-strong: color-mix(in srgb, var(--ink) 32%, var(--bg));
+    --surface: color-mix(in srgb, var(--ink) 4%, var(--bg));
+    --shade: color-mix(in srgb, var(--ink) 8%, var(--bg));
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+  .storefront :is(h1, h2, h3) {
+    font-family: var(--font-heading);
+    text-wrap: balance;
+  }
+  .storefront :focus-visible {
+    outline-color: var(--ink);
+    border-radius: var(--radius-control);
+  }
+  .storefront ::selection {
+    background: color-mix(in srgb, var(--primary) 30%, var(--bg));
+    color: var(--ink);
+  }
+  .storefront button:not(:disabled),
+  .storefront summary,
+  .storefront select {
+    cursor: pointer;
+  }
+
+  .sf-wrap {
+    width: 100%;
+    max-width: 86rem;
+    margin-inline: auto;
+    padding-inline: 1.25rem;
+  }
+  .sf-section {
+    padding-block: 3.5rem;
+  }
+  .sf-h1 {
+    font-size: 2.125rem;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+  }
+  .sf-h2 {
+    font-size: 1.625rem;
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  @container (min-width: 56rem) {
+    .sf-wrap {
+      padding-inline: 3rem;
+    }
+    .sf-section {
+      padding-block: 5rem;
+    }
+    .sf-h1 {
+      font-size: 3.25rem;
+    }
+    .sf-h2 {
+      font-size: 2.125rem;
+    }
+  }
+
+  .sf-btn {
+    display: inline-flex;
+    min-height: 2.875rem;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--radius-button);
+    padding: 0.625rem 1.375rem;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    transition:
+      background-color 160ms,
+      border-color 160ms,
+      color 160ms,
+      transform 160ms;
+  }
+  .sf-btn:hover {
+    background: color-mix(in srgb, var(--primary) 86%, var(--on-primary));
+  }
+  .sf-btn:active {
+    transform: translateY(1px);
+  }
+  .sf-btn:disabled {
+    cursor: not-allowed;
+    background: var(--shade);
+    color: var(--muted);
+    transform: none;
+  }
+  .sf-btn-line {
+    border-color: var(--line-strong);
+    background: transparent;
+    color: var(--ink);
+  }
+  .sf-btn-line:hover {
+    border-color: var(--ink);
+    background: var(--surface);
+  }
+  .sf-btn-ghost-light {
+    border-color: rgb(255 255 255 / 0.6);
+    background: transparent;
+    color: #fff;
+  }
+  .sf-btn-ghost-light:hover {
+    border-color: #fff;
+    background: rgb(255 255 255 / 0.14);
+  }
+
+  .sf-link {
+    background: linear-gradient(currentColor, currentColor) 0 100% / 100% 1px no-repeat;
+    padding-bottom: 2px;
+    font-weight: 600;
+    transition: background-size 220ms var(--ease-out-expo);
+  }
+  .sf-link:hover {
+    background-size: 0 1px;
+    background-position: 100% 100%;
+  }
+
+  .sf-icon-btn {
+    position: relative;
+    display: inline-flex;
+    height: 2.75rem;
+    width: 2.75rem;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-button);
+    transition:
+      background-color 160ms,
+      transform 160ms;
+  }
+  .sf-icon-btn:hover {
+    background: var(--shade);
+  }
+  .sf-icon-btn:active {
+    transform: scale(0.94);
+  }
+
+  .sf-input {
+    display: block;
+    width: 100%;
+    min-height: 2.875rem;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-control);
+    padding: 0.625rem 0.875rem;
+    background: var(--bg);
+    color: var(--ink);
+    font-size: 16px;
+    transition:
+      border-color 150ms,
+      box-shadow 150ms;
+  }
+  .sf-input::placeholder {
+    color: var(--muted);
+  }
+  .sf-input:hover {
+    border-color: var(--muted);
+  }
+  .sf-input:focus {
+    border-color: var(--ink);
+    outline: none;
+    box-shadow: 0 0 0 1px var(--ink);
+  }
+  .sf-input[aria-invalid="true"] {
+    border-color: #c0362c;
+  }
+  .sf-error {
+    margin-top: 0.375rem;
+    color: color-mix(in srgb, #d23b30 78%, var(--ink));
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .sf-photo {
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--shade);
+  }
+  .sf-zoom img {
+    transition: transform 500ms var(--ease-out-expo);
+  }
+  a:hover > .sf-zoom img,
+  .sf-zoom:hover img {
+    transform: scale(1.03);
+  }
+
+  .sf-range {
+    width: 100%;
+    height: 1.5rem;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+  .sf-check {
+    width: 1.125rem;
+    height: 1.125rem;
+    flex-shrink: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  .sf-enter {
+    animation: sf-enter 420ms var(--ease-out-expo) both;
+  }
+  .sf-scrim {
+    animation: sf-fade 200ms ease-out both;
+  }
+  .sf-from-right {
+    animation: sf-from-right 320ms var(--ease-out-expo) both;
+  }
+  .sf-from-left {
+    animation: sf-from-left 320ms var(--ease-out-expo) both;
+  }
+  .sf-from-top {
+    animation: sf-from-top 280ms var(--ease-out-expo) both;
+  }
+}
+
+@keyframes sf-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes sf-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes sf-from-right {
+  from {
+    transform: translateX(100%);
+  }
+}
+@keyframes sf-from-left {
+  from {
+    transform: translateX(-100%);
+  }
+}
+@keyframes sf-from-top {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}

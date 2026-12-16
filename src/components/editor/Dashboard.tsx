@@ -1,7 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Eye, PencilLine } from "lucide-react";
+import { useEditorNav } from "@/context/EditorNav";
 import { useTheme } from "@/context/ThemeContext";
+import { TABS } from "@/lib/schema";
 import type { PreviewMode, TabId } from "@/types/theme.types";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Segmented } from "@/components/ui/controls";
@@ -15,7 +17,15 @@ export default function Dashboard() {
   /** Below the lg breakpoint the two panes become a switchable pair. */
   const [pane, setPane] = useState<"edit" | "preview">("edit");
   const [confirmingReset, setConfirmingReset] = useState(false);
-  const { undo, redo, reset } = useTheme();
+  const { settings, undo, redo, reset } = useTheme();
+  const { show } = useEditorNav();
+
+  // Opening a tab also opens the page (or scrolls to the section) it edits.
+  const changeTab = (next: TabId) => {
+    setTab(next);
+    const preview = TABS.find((t) => t.id === next)?.preview;
+    if (preview) show(preview(settings));
+  };
 
   // A 1280px desktop frame is unreadable on a phone, so start in mobile preview there.
   useEffect(() => {
@@ -47,7 +57,7 @@ export default function Dashboard() {
 
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
         <aside className={`min-h-0 flex-1 border-line lg:block lg:w-[420px] lg:flex-none lg:border-r xl:w-[460px] ${pane === "edit" ? "block" : "hidden"}`}>
-          <SettingsPanel tab={tab} onTabChange={setTab} />
+          <SettingsPanel tab={tab} onTabChange={changeTab} />
         </aside>
 
         <section aria-label="Live preview" className={`min-h-0 min-w-0 flex-1 flex-col bg-shell lg:flex ${pane === "preview" ? "flex" : "hidden"}`}>
@@ -81,7 +91,7 @@ export default function Dashboard() {
       <ConfirmDialog
         open={confirmingReset}
         title="Discard all changes?"
-        description="Every setting returns to the default theme and your saved copy in this browser is replaced. You can still bring your changes back with Undo."
+        description="Every setting, product and page returns to the default theme, and your saved copy in this browser is replaced. You can still bring your changes back with Undo."
         confirmLabel="Discard changes"
         onCancel={() => setConfirmingReset(false)}
         onConfirm={() => {

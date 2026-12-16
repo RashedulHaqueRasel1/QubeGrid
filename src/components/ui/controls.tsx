@@ -119,6 +119,58 @@ export function Segmented<T extends string>({
   );
 }
 
+/** A row of equal buttons for picking one of a few options. */
+export function Choice({ value, onChange, options, label }: { value: string; onChange: (value: string) => void; options: Array<{ value: string; label: string }>; label: string }) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex gap-1.5">
+      {options.map((o) => {
+        const active = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            onClick={() => onChange(o.value)}
+            className={cx(
+              "h-9 min-w-0 flex-1 truncate rounded-lg border px-2 text-[13px] font-medium transition-[border-color,background-color,color] duration-150",
+              active ? "border-accent bg-accent-soft text-accent" : "border-line-strong bg-panel text-muted hover:text-ink",
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ number */
+
+/** Lets the field be empty or half-typed while editing; only valid numbers reach the store. */
+export function NumberInput({ value, onChange, min, max, step, id }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; id?: string }) {
+  const [draft, setDraft] = useState(String(value));
+  useEffect(() => setDraft((d) => (d !== "" && Number(d) === value ? d : String(value))), [value]);
+  const inRange = (n: number) => Number.isFinite(n) && n >= (min ?? -Infinity) && n <= (max ?? Infinity);
+  return (
+    <TextInput
+      id={id}
+      type="number"
+      inputMode="decimal"
+      min={min}
+      max={max}
+      step={step ?? 1}
+      value={draft}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        if (e.target.value !== "" && inRange(Number(e.target.value))) onChange(Number(e.target.value));
+      }}
+      onBlur={() => setDraft(String(value))}
+      className="tabular-nums"
+    />
+  );
+}
+
 /* ------------------------------------------------------------------ switch */
 
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -217,7 +269,7 @@ export function RangeInput({ value, min, max, onChange, label }: { value: number
 
 /* ------------------------------------------------------------------ image */
 
-export function ImageInput({ value, onChange, label, maxDimension, keepAlpha }: { value: string; onChange: (v: string) => void; label: string; maxDimension: number; keepAlpha?: boolean }) {
+export function ImageInput({ value, onChange, onType, label, maxDimension, keepAlpha }: { value: string; onChange: (v: string) => void; onType: (v: string) => void; label: string; maxDimension: number; keepAlpha?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -280,7 +332,7 @@ export function ImageInput({ value, onChange, label, maxDimension, keepAlpha }: 
         <label htmlFor={urlId} className="mb-1 block text-xs text-muted">
           Or paste an image URL
         </label>
-        <TextInput id={urlId} value={isUpload ? "" : value} placeholder={isUpload ? "Using an uploaded file" : "https://…"} onChange={(e) => onChange(e.target.value)} />
+        <TextInput id={urlId} value={isUpload ? "" : value} placeholder={isUpload ? "Using an uploaded file" : "https://…"} onChange={(e) => onType(e.target.value)} />
       </div>
       {error && (
         <p role="alert" className="text-xs text-danger">
